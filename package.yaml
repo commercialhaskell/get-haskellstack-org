@@ -20,6 +20,10 @@ dependencies:
 
 library:
   source-dirs: src
+  dependencies:
+  - http-types
+  - stm
+  - wai
 
 tests:
   tests:
@@ -28,5 +32,9 @@ tests:
     ghc-options: -threaded -rtsopts -with-rtsopts=-N
     dependencies:
     - get-haskellstack-org
+    - http-types
+    - stm
     - tasty
     - tasty-hunit
+    - wai
+    - wai-extra
