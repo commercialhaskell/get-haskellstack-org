@@ -22,8 +22,12 @@ library:
   source-dirs: src
   dependencies:
   - aeson
+  - base16-bytestring
+  - crypton
   - http-client
   - http-types
+  - memory
+  - network
   - stm
   - wai
 
@@ -47,6 +51,7 @@ tests:
     dependencies:
     - get-haskellstack-org
     - http-types
+    - network
     - stm
     - tasty
     - tasty-hunit

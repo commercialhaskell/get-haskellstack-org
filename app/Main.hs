@@ -1,9 +1,12 @@
 -- | get.haskellstack.org: serve the redirects in this repository's
--- @_redirects@ on 127.0.0.1, at the port given by @PORT@.
+-- @_redirects@ on 127.0.0.1, at the port given by @PORT@, with the webhook
+-- secret read from the systemd credential @webhook-secret@.
 module Main (main) where
 
 import Control.Concurrent.Async (link, withAsync)
 import Control.Concurrent.STM
+import Control.Exception (IOException, displayException, try)
+import Data.ByteString qualified as BS
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Text.Read qualified as T
@@ -15,6 +18,7 @@ import System.IO
 
 import Refresh
 import Server
+import Webhook
 
 main :: IO ()
 main = do
@@ -22,6 +26,13 @@ main = do
     port <- lookupEnv "PORT" >>= \case
         Just s | Right (n, "") <- T.decimal (T.pack s) -> pure n
         _ -> die "PORT must be set to a port number"
+    secret <- lookupEnv "CREDENTIALS_DIRECTORY" >>= \case
+        Nothing -> die "CREDENTIALS_DIRECTORY must be set; give the service a webhook-secret credential"
+        Just dir -> do
+            let path = dir <> "/webhook-secret"
+            try @IOException (BS.readFile path) >>= \case
+                Left e -> die ("cannot read the webhook secret: " <> displayException e)
+                Right contents -> maybe (die (path <> " is empty")) pure (parseWebhookSecret contents)
     manager <- newTlsManager
     loaded <- loadInitial manager >>= either (die . T.unpack) pure
     rules <- newTVarIO loaded.rules
@@ -29,6 +40,6 @@ main = do
     withAsync (refreshOnDoorbell manager doorbell rules loaded.commit) $ \refresher -> do
         link refresher
         let settings = Warp.setHost "127.0.0.1" (Warp.setPort port Warp.defaultSettings)
-        Warp.runSettings settings (app rules doorbell)
+        Warp.runSettings settings (app secret rules doorbell)
   where
     die msg = T.hPutStrLn stderr (T.pack msg) >> exitFailure
