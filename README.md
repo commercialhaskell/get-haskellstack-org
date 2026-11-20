@@ -16,8 +16,8 @@ check locally. The server picks up the new rules within seconds of the push.
 The file uses a subset of
 [Cloudflare Pages' `_redirects` format](https://developers.cloudflare.com/pages/configuration/redirects/).
 The server rejects the whole file if any line uses something outside this
-subset. A running server keeps serving the rules it already has, and logs the
-error; a starting server exits with it.
+subset, and reports every such line. A running server keeps serving the rules
+it already has, and logs the errors; a starting server exits with them.
 
 Supported:
 

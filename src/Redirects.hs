@@ -12,6 +12,7 @@ module Redirects
 
 import Control.Monad (unless, when)
 import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
+import Data.Either (partitionEithers)
 import Data.Foldable (asum, for_)
 import Data.List (find)
 import Data.Maybe (fromMaybe)
@@ -70,10 +71,14 @@ data Problem
     deriving (Eq, Show)
 
 -- | Parse a @_redirects@ file, rejecting any feature of the format that this
--- module does not implement, so nothing is silently served differently.
-parseRedirects :: Text -> Either ParseError [Rule]
-parseRedirects = traverse parseNumbered . filter (isRule . snd) . zip [1 ..] . T.lines
+-- module does not implement, so nothing is silently served differently. A
+-- rejection lists every bad line.
+parseRedirects :: Text -> Either [ParseError] [Rule]
+parseRedirects contents = case partitionEithers (map parseNumbered numbered) of
+    ([], rs) -> Right rs
+    (errors, _) -> Left errors
   where
+    numbered = filter (isRule . snd) (zip [1 ..] (T.lines contents))
     isRule l = not (T.null (T.strip l) || "#" `T.isPrefixOf` T.stripStart l)
     parseNumbered (n, l) = either (Left . ParseError n) Right (parseRule l)
 

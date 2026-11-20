@@ -34,7 +34,7 @@ data Failure
     = FetchFailed HttpException
     | RefsInvalid RefsError
     | NotUtf8
-    | RedirectsInvalid ParseError
+    | RedirectsInvalid [ParseError]
 
 -- | Load the rules at the source ref's current commit, or explain why not.
 loadInitial :: Manager -> Source -> IO (Either T.Text Loaded)
@@ -114,7 +114,7 @@ describeFailure = \case
     RefsInvalid MalformedAdvertisement -> "malformed ref advertisement"
     RefsInvalid RefMissing -> "the ref is not in the ref advertisement"
     NotUtf8 -> "_redirects is not UTF-8"
-    RedirectsInvalid e -> "_redirects: " <> describeParseError e
+    RedirectsInvalid es -> "_redirects: " <> T.intercalate "; " (map describeParseError es)
 
 -- | Print one JSON log line.
 logEvent :: Value -> IO ()

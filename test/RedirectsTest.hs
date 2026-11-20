@@ -10,7 +10,7 @@ import Redirects
 
 -- | Parse rules that the test itself asserts are valid.
 rules :: [Text] -> [Rule]
-rules ls = either (error . T.unpack . describeParseError) id (parseRedirects (T.unlines ls))
+rules ls = either (error . T.unpack . T.unlines . map describeParseError) id (parseRedirects (T.unlines ls))
 
 tests :: TestTree
 tests = testGroup "Redirects"
@@ -23,26 +23,30 @@ tests = testGroup "Redirects"
             fmap length (parseRedirects "\n# a comment\n  \n/a https://x/a\n") @?= Right 1
 
         , testCase "rejects a line without exactly two or three fields" $
-            parseRedirects "/a https://x/a\n/b\n" @?= Left (ParseError 2 (WrongFieldCount 1))
+            parseRedirects "/a https://x/a\n/b\n" @?= Left [ParseError 2 (WrongFieldCount 1)]
+
+        , testCase "reports every bad line, not just the first" $
+            parseRedirects "/a\n/b https://x/b\n/c https://x/c 200\n"
+                @?= Left [ParseError 1 (WrongFieldCount 1), ParseError 3 (UnsupportedStatus "200")]
 
         , testCase "rejects a relative source" $
-            parseRedirects "a https://x/a" @?= Left (ParseError 1 SourceNotAbsolute)
+            parseRedirects "a https://x/a" @?= Left [ParseError 1 SourceNotAbsolute]
 
         , testCase "rejects more than one wildcard" $
-            parseRedirects "/a/*/b/* https://x/:splat" @?= Left (ParseError 1 MultipleWildcards)
+            parseRedirects "/a/*/b/* https://x/:splat" @?= Left [ParseError 1 MultipleWildcards]
 
         , testCase "rejects a placeholder defined twice" $
-            parseRedirects "/:a/:a https://x/:a" @?= Left (ParseError 1 (DuplicatePlaceholder "a"))
+            parseRedirects "/:a/:a https://x/:a" @?= Left [ParseError 1 (DuplicatePlaceholder "a")]
 
         , testCase "rejects a target placeholder the source does not define" $ do
-            parseRedirects "/a https://x/:splat" @?= Left (ParseError 1 (UndefinedPlaceholder "splat"))
-            parseRedirects "/s/* https://x/:splatter" @?= Left (ParseError 1 (UndefinedPlaceholder "splatter"))
+            parseRedirects "/a https://x/:splat" @?= Left [ParseError 1 (UndefinedPlaceholder "splat")]
+            parseRedirects "/s/* https://x/:splatter" @?= Left [ParseError 1 (UndefinedPlaceholder "splatter")]
 
         , testCase "rejects a target with its own query string" $
-            parseRedirects "/a https://x/?q=1" @?= Left (ParseError 1 QueryInTarget)
+            parseRedirects "/a https://x/?q=1" @?= Left [ParseError 1 QueryInTarget]
 
         , testCase "rejects statuses that are not redirects" $
-            parseRedirects "/a https://x/ 200" @?= Left (ParseError 1 (UnsupportedStatus "200"))
+            parseRedirects "/a https://x/ 200" @?= Left [ParseError 1 (UnsupportedStatus "200")]
         ]
 
     , testGroup "resolve"

@@ -58,7 +58,7 @@ tests = testGroup "Server"
     ]
   where
     setup = do
-        rules <- newTVarIO (either (error . T.unpack . describeParseError) id (parseRedirects "/s/* https://x/v1-:splat\n"))
+        rules <- newTVarIO (either (error . T.unpack . T.unlines . map describeParseError) id (parseRedirects "/s/* https://x/v1-:splat\n"))
         bell <- newEmptyTMVarIO
         pure (rules, bell)
     secret = fromJust (parseWebhookSecret "It's a Secret to Everybody")
