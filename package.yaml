@@ -15,6 +15,7 @@ default-extensions:
 
 dependencies:
 - base
+- bytestring
 - text
 
 library:
