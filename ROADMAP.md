@@ -22,9 +22,9 @@ host behind Caddy.
 
 ## Non-goals
 
-- Implementing the rest of the Cloudflare `_redirects` syntax. The server
-  supports what the file uses today; anything more waits until a rule needs
-  it.
+- Implementing all of the Cloudflare `_redirects` syntax. The server supports
+  path redirects with placeholders and a splat; proxying, query matching and
+  the rest wait until a rule needs them.
 - Serving any content. Every response is a redirect, a 404, or a
   `/_refresh` acknowledgement.
 

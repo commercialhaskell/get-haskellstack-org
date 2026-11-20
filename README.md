@@ -27,9 +27,16 @@ Supported:
 - A source that is a path starting with `/`. It matches the request path
   exactly: case-sensitively, with no trailing-slash normalization, and
   against the raw, still percent-encoded path.
-- A source ending in a single `*`, which matches any path that starts with
-  the part before the `*`. The destination can use `:splat` for whatever the
-  `*` matched.
+- Placeholders in the source: a colon, then a letter, then any letters,
+  digits and underscores (`:[A-Za-z]\w*`), anywhere in the path. A
+  placeholder matches one or more characters other than `/`, and each name
+  may appear only once in a source. The destination can use the same name
+  for what it matched: `/movies/:title /media/:title`.
+- At most one `*` in the source, anywhere in the path. It matches any
+  characters, `/` included, possibly none. The destination can use `:splat`
+  for what it matched.
+- When a source could match a path in more than one way, each placeholder
+  and the `*` match as much as they can, from left to right.
 - A destination that is an absolute URL or a path on this site.
 - Status 301, 302, 303, 307 or 308. The default is 302.
 
@@ -42,10 +49,9 @@ Rejected, with the error the server reports. Each error is prefixed with
 
 | Cloudflare feature | Example | Error |
 | --- | --- | --- |
-| Placeholders | `/movies/:title /media/:title` | `placeholders like :title are not supported` |
-| A splat anywhere but the end of the source | `/a/*/b /c/:splat` | `* is only supported at the end of the source path` |
-| More than one splat | `/a/*/* /b/:splat` | `* is only supported at the end of the source path` |
-| `:splat` with no splat in the source | `/a /b/:splat` | `:splat in the target needs a * in the source` |
+| More than one splat | `/a/*/* /b/:splat` | `the source may have at most one *` |
+| A placeholder name used twice in the source | `/:a/:a /b/:a` | `the source defines :a more than once` |
+| A destination placeholder the source doesn't define | `/a /b/:splat` | `the target uses :splat, which the source does not define` |
 | Query strings in the destination | `/querystrings /?query=string 301` | `the target may not have a query string` |
 | Proxying (status 200) | `/blog/* /news/:splat 200` | `status must be one of 301, 302, 303, 307, 308; found 200` |
 | Rewrites with other statuses, such as 404 | `/blog/* /blog/404.html 404` | `status must be one of 301, 302, 303, 307, 308; found 404` |

@@ -28,14 +28,15 @@ tests = testGroup "Redirects"
         , testCase "rejects a relative source" $
             parseRedirects "a https://x/a" @?= Left (ParseError 1 SourceNotAbsolute)
 
-        , testCase "rejects a wildcard anywhere but the end of the source" $
-            parseRedirects "/a/*/b https://x/:splat" @?= Left (ParseError 1 MisplacedWildcard)
+        , testCase "rejects more than one wildcard" $
+            parseRedirects "/a/*/b/* https://x/:splat" @?= Left (ParseError 1 MultipleWildcards)
 
-        , testCase "rejects named placeholders" $
-            parseRedirects "/a/:name https://x/" @?= Left (ParseError 1 (UnsupportedPlaceholder ":name"))
+        , testCase "rejects a placeholder defined twice" $
+            parseRedirects "/:a/:a https://x/:a" @?= Left (ParseError 1 (DuplicatePlaceholder "a"))
 
-        , testCase "rejects :splat in a target whose source has no wildcard" $
-            parseRedirects "/a https://x/:splat" @?= Left (ParseError 1 SplatWithoutWildcard)
+        , testCase "rejects a target placeholder the source does not define" $ do
+            parseRedirects "/a https://x/:splat" @?= Left (ParseError 1 (UndefinedPlaceholder "splat"))
+            parseRedirects "/s/* https://x/:splatter" @?= Left (ParseError 1 (UndefinedPlaceholder "splatter"))
 
         , testCase "rejects a target with its own query string" $
             parseRedirects "/a https://x/?q=1" @?= Left (ParseError 1 QueryInTarget)
@@ -63,6 +64,26 @@ tests = testGroup "Redirects"
             resolve rs "/s/a%20b/c" "" @?= Just (Redirect 302 "https://x/v1-a%20b/c")
             resolve rs "/s/" "" @?= Just (Redirect 302 "https://x/v1-")
             resolve rs "/s" "" @?= Nothing
+
+        , testCase "matches a wildcard anywhere in the source, greedily" $ do
+            let rs = rules ["/a/*/end https://x/:splat"]
+            resolve rs "/a/b/c/end" "" @?= Just (Redirect 302 "https://x/b/c")
+            resolve rs "/a/x/end/y/end" "" @?= Just (Redirect 302 "https://x/x/end/y")
+
+        , testCase "substitutes a placeholder's match, which is one or more characters other than /" $ do
+            let rs = rules ["/movies/:title /media/:title"]
+            resolve rs "/movies/jaws" "" @?= Just (Redirect 302 "/media/jaws")
+            resolve rs "/movies/jaws/2" "" @?= Nothing
+            resolve rs "/movies/" "" @?= Nothing
+
+        , testCase "starts a placeholder at any colon followed by a letter" $ do
+            resolve (rules ["/v:version/docs https://x/:version"]) "/v1.2/docs" ""
+                @?= Just (Redirect 302 "https://x/1.2")
+            resolve (rules ["/a:1 https://x/"]) "/a:1" "" @?= Just (Redirect 302 "https://x/")
+
+        , testCase "combines placeholders with a wildcard" $
+            resolve (rules ["/:lang/docs/* https://x/:splat/:lang"]) "/en/docs/a/b" ""
+                @?= Just (Redirect 302 "https://x/a/b/en")
 
         , testCase "applies the first matching rule" $ do
             resolve (rules ["/s/a https://x/exact", "/s/* https://x/:splat"]) "/s/a" ""
