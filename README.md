@@ -76,6 +76,9 @@ PORT=8080 CREDENTIALS_DIRECTORY=/path/to/credentials stack run get-haskellstack-
 
 The server listens on 127.0.0.1, on the port given by `PORT`. It reads the
 GitHub webhook secret from `$CREDENTIALS_DIRECTORY/webhook-secret`, as
-systemd's `LoadCredential` provides it. `POST /_refresh` reloads the rules:
+systemd's `LoadCredential` provides it. It serves `_redirects` from the
+GitHub repository `REDIRECTS_REPOSITORY` (`owner/name`, by default
+`commercialhaskell/get-haskellstack-org`) at the ref `REDIRECTS_REF` (a full
+ref name, by default `refs/heads/main`). `POST /_refresh` reloads the rules:
 unsigned from the same host, or signed as a GitHub webhook delivery from
 anywhere else.
