@@ -38,9 +38,11 @@ app secret rules doorbell req respond
                 query <- either (const Nothing) Just (T.decodeUtf8' (rawQueryString req))
                 resolve rs path query
         respond $ case target of
-            Just r -> responseLBS (toEnum r.status) [(hLocation, T.encodeUtf8 r.location)] ""
-            Nothing -> responseLBS status404 [] ""
+            Just r -> responseLBS (toEnum r.status) [cacheable, (hLocation, T.encodeUtf8 r.location)] ""
+            Nothing -> responseLBS status404 [cacheable] ""
   where
+    -- A changed rule reaches clients behind Cloudflare within a minute.
+    cacheable = (hCacheControl, "public, max-age=60")
     ring = do
         atomically (void (tryPutTMVar doorbell ()))
         pure (responseLBS status202 [] "")

@@ -14,7 +14,7 @@ host behind Caddy.
 - get.haskellstack.org is served from HF infrastructure, redirecting exactly
   as it does today.
 - Stack developers still update the redirects at release time with one edit
-  to `_redirects`, and the new rules take effect within seconds of the push.
+  to `_redirects`, and the new rules take effect within a minute of the push.
 - A `_redirects` edit the server would reject fails CI on the pull request,
   before it reaches `main`.
 - Anyone editing `_redirects` can see which parts of the Cloudflare syntax
@@ -71,7 +71,9 @@ names the parse error it produces.
   `_redirects`, which both sites read, is unchanged throughout.
 - **Cloudflare in front.** If haskellstack.org's DNS stays proxied through
   Cloudflare, as stackage.org's is, the move removes the Pages dependency
-  but not Cloudflare. Nothing in this design depends on that either way.
+  but not Cloudflare. The server lets shared caches keep each response for a
+  minute, which a Cloudflare Cache Rule can use to spare the origin. Nothing
+  else depends on Cloudflare.
 - **Rollout check.** `scripts/smoke-test.sh` checks a deployment against
   the requests Stack's installers make. It runs against the staging host
   before DNS moves, and against get.haskellstack.org afterwards.
@@ -110,5 +112,8 @@ Demo: get.haskellstack.org is served by the new deployment, and
 
 1. Move get.haskellstack.org's DNS to the new host, and switch the Caddy
    vhost over.
-2. Delete the Cloudflare Pages project, then merge the server's branch into
+2. If Cloudflare proxies the host, add a Cache Rule making its responses
+   eligible for cache, and confirm `cf-cache-status: HIT` on a repeated
+   request.
+3. Delete the Cloudflare Pages project, then merge the server's branch into
    `main`.

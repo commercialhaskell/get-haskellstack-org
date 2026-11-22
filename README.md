@@ -9,7 +9,7 @@ the rules whenever `main` changes.
 At release time, edit `_redirects` and push to `main`. CI runs `stack test`,
 which includes a test that parses the committed `_redirects`, so an edit the
 server can't parse fails the pull request. Run `stack test` to do the same
-check locally. The server picks up the new rules within seconds of the push.
+check locally. The new rules are served within a minute of the push.
 
 ## Supported `_redirects` syntax
 

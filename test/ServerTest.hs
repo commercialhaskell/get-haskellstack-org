@@ -29,6 +29,12 @@ tests = testGroup "Server"
         flip runSession (app secret rules bell) $
             assertStatus 404 =<< request (setPath defaultRequest "/nothing")
 
+    , testCase "lets shared caches keep redirects and 404s for a minute" $ do
+        (rules, bell) <- setup
+        flip runSession (app secret rules bell) $ do
+            assertHeader "Cache-Control" "public, max-age=60" =<< request (setPath defaultRequest "/s/linux.tar.gz")
+            assertHeader "Cache-Control" "public, max-age=60" =<< request (setPath defaultRequest "/nothing")
+
     , testCase "a local POST /_refresh rings the doorbell, coalescing repeats" $ do
         (rules, bell) <- setup
         let poke = assertStatus 202 =<< srequest (refresh [] "")
