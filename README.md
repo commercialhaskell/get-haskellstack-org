@@ -62,10 +62,6 @@ Rejected, with the error the server reports. Each error is prefixed with
 Cloudflare ignores a line that doesn't have the `source destination [code]`
 shape. The server rejects it instead, with `expected 2 or 3 fields, found N`.
 
-Not enforced: Cloudflare's limits of 2,000 static and 100 dynamic rules per
-file, and 1,000 characters per rule. The server accepts files past these
-limits, so keep within them while Cloudflare Pages still serves the site.
-
 ## Building and running
 
 ```
