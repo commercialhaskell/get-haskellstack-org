@@ -1,0 +1,3 @@
+.stack-work/
+# Generated from package.yaml by hpack.
+/get-haskellstack-org.cabal

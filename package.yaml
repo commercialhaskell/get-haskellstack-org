@@ -1,0 +1,59 @@
+name: get-haskellstack-org
+version: 0.1.0.0
+
+ghc-options:
+- -Wall
+- -Wcompat
+
+language: GHC2024
+
+default-extensions:
+- OverloadedStrings
+- OverloadedRecordDot
+- DuplicateRecordFields
+- NoFieldSelectors
+
+dependencies:
+- base
+- bytestring
+- text
+
+library:
+  source-dirs: src
+  dependencies:
+  - aeson
+  - base16-bytestring
+  - crypton
+  - http-client
+  - http-types
+  - memory
+  - network
+  - stm
+  - wai
+
+executables:
+  get-haskellstack-org:
+    main: Main.hs
+    source-dirs: app
+    ghc-options: -threaded -rtsopts -with-rtsopts=-N
+    dependencies:
+    - async
+    - get-haskellstack-org
+    - http-client-tls
+    - stm
+    - warp
+
+tests:
+  tests:
+    main: Main.hs
+    source-dirs: test
+    ghc-options: -threaded -rtsopts -with-rtsopts=-N
+    dependencies:
+    - get-haskellstack-org
+    - http-types
+    - network
+    - stm
+    - tasty
+    - tasty-hunit
+    - wai
+    - wai-extra

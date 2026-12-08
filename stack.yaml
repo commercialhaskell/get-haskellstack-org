@@ -1,0 +1,6 @@
+snapshot: lts-24.38
+
+flags:
+  # Builds anywhere Stack does, with no system zlib to provide.
+  zlib:
+    bundled-c-zlib: true
